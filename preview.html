@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plumkin phone preview</title>
+<style>
+@font-face { font-family: "Bagel Fat One"; src: url(fonts/bagel-fat-one.woff2) format("woff2"); }
+@font-face { font-family: "Instrument Sans"; src: url(fonts/instrument-sans.woff2) format("woff2"); font-weight: 400 700; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; padding: 28px 20px 48px; font: 400 17px/1.5 "Instrument Sans", system-ui, sans-serif; color: #4A1D43; background: radial-gradient(50vmax 50vmax at 90% 10%, #FFB9A8, transparent 70%), radial-gradient(50vmax 50vmax at 5% 90%, #BFDDF0, transparent 70%), #FFDC7C; }
+header { max-width: 900px; margin: 0 auto 24px; text-align: center; }
+h1 { margin: 0 0 8px; font: 400 40px/1 "Bagel Fat One", sans-serif; }
+p { margin: 0; }
+code { font: inherit; font-weight: 700; }
+.frames { display: flex; justify-content: center; align-items: flex-start; gap: 40px; flex-wrap: wrap; }
+figure { margin: 0; text-align: center; }
+figcaption { margin-top: 12px; font-weight: 600; }
+.phone { padding: 12px; border-radius: 56px; background: #2B1027; box-shadow: inset 0 0 0 2px rgb(255 255 255 / .25), 0 40px 70px -30px rgb(74 29 67 / .7); }
+iframe { display: block; border: 0; border-radius: 44px; background: #fff; }
+</style>
+</head>
+<body>
+<header><h1>Phone preview</h1><p id="how"></p></header>
+<div class="frames">
+  <figure><div class="phone"><iframe src="index.html" width="390" height="780" title="Large phone"></iframe></div><figcaption>Large phone, 390 wide</figcaption></figure>
+  <figure><div class="phone"><iframe src="index.html#shop" width="360" height="680" title="Small phone"></iframe></div><figcaption>Small phone, 360 wide</figcaption></figure>
+</div>
+<script>
+const a = new URLSearchParams(location.search).get("phone"); // the address to type on a real phone
+document.getElementById("how").innerHTML = a ? "On your own phone, join the same Wi-Fi and open <code></code>" : "These are live. Scroll, tap and swipe inside them.";
+if (a) document.querySelector("code").textContent = a;
+</script>
+</body>
+</html>
