@@ -189,7 +189,7 @@ a { color: inherit; }
 .box-list { list-style: none; padding: 0; margin: 1.8rem 0; border-top: 1.5px solid rgb(74 29 67 / .25); }
 .box-list li { display: flex; justify-content: space-between; gap: 1rem; padding: .7rem 0; border-bottom: 1.5px solid rgb(74 29 67 / .25); }
 .box-buy { display: flex; align-items: center; gap: 1.6rem; flex-wrap: wrap; }
-.box-buy strong { font: 400 2.2rem/1 var(--display); }
+.box-buy strong { font-size: 2.1rem; font-weight: 700; line-height: 1; letter-spacing: -.02em; }
 .box-buy s { margin-left: .3rem; }
 
 /* Sizes */
@@ -339,6 +339,7 @@ textarea { font: inherit; color: inherit; border: 1.5px solid #957A90; border-ra
 .bag-foot .total { font-size: 1.25rem; font-weight: 700; margin-top: .2rem; }
 .bag-foot .saving { font-weight: 600; justify-self: start; padding: .2rem .8rem; border-radius: 99px; background: var(--butter); }
 .bag-foot .btn { margin-top: .7rem; }
+a.btn { text-decoration: none; text-align: center; justify-content: center; }
 .bag-msg { margin: auto; padding: 2rem; text-align: center; display: grid; gap: .9rem; justify-items: center; }
 .bag-msg img { width: 170px; height: 200px; object-fit: cover; border-radius: 22px; }
 .bag-msg h3 { font: 400 1.7rem/1.1 var(--display); }

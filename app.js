@@ -29,7 +29,7 @@
     });
   }
   const offOf = p => deals.find(d => d.p === p)?.off || 0;
-  const priceOf = p => Math.round(p.price * (100 - offOf(p))) / 100;
+  const priceOf = p => Math.round(p.price * (100 - offOf(p)) / 100); // whole rupees
   const priceTag = (p, qty = 1) => offOf(p)
     ? `<span class="price sale"><span class="vh">Now </span>${money(priceOf(p) * qty)} <s><span class="vh">was </span>${money(p.price * qty)}</s></span>`
     : `<span class="price">${money(p.price * qty)}</span>`;
@@ -509,20 +509,36 @@
     const p = byId(l.id);
     return { name: p.name, price: priceOf(p), saved: (p.price - priceOf(p)) * l.qty, tag: priceTag(p, l.qty), meta: [l.color && COLORS[l.color].name, l.size && `${l.size} cm`].filter(Boolean).join(", "), img: src(p, l.color, 1, true) };
   }
+  function bagSums() {
+    const sub = bag.reduce((n, l) => n + l.qty * lineInfo(l).price, 0), left = FREE_DELIVERY - sub, ship = left > 0 ? DELIVERY : 0, wrap = gift.on ? GIFT_WRAP : 0;
+    return { sub, left, ship, wrap, total: sub + ship + wrap };
+  }
+  // The order as a WhatsApp message, priced at the moment it is asked for.
+  function orderLink() {
+    const { sub, ship, wrap, total } = bagSums(), note = gift.note.trim();
+    const items = bag.map((l, i) => {
+      const x = lineInfo(l);
+      return `${i + 1}. *${x.name}*${x.meta ? ` (${x.meta})` : ""}\n${l.qty} x ${money(x.price)} = ${money(l.qty * x.price)}`;
+    });
+    const text = [`Hello Plumkin, I’d like to order:`, ...items,
+      [`Subtotal: ${money(sub)}`, wrap && `Gift wrap: ${money(wrap)}`, `Delivery: ${ship ? money(ship) : "Free"}`, `*Total: ${money(total)}*`].filter(Boolean).join("\n"),
+      wrap && note && `Message for the card: ${note}`, "My name:\nDelivery address:"].filter(Boolean).join("\n\n");
+    return `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
+  }
   function renderBag() {
     const count = bag.reduce((n, l) => n + l.qty, 0), body = $("#bag-body");
     $("#bag-count").textContent = count;
     badge("bag", count);
     $("#open-bag").setAttribute("aria-label", `Bag, ${count} ${count === 1 ? "item" : "items"}`);
     if (finished) {
-      body.innerHTML = `<div class="bag-msg"><img src="img/bear-rosy-s.webp" alt=""><h3>That’s the end of the demo</h3><p>A real shop would take payment here. No order was placed and nothing was charged.</p><button class="btn" data-close>Back to the shop</button></div>`;
+      body.innerHTML = `<div class="bag-msg"><img src="img/bear-rosy-s.webp" alt=""><h3>Press send in WhatsApp</h3><p>Your order is typed out in the chat. Add your name and address, then send it. You haven’t paid anything yet.</p><a class="btn" href="${esc(orderLink())}" target="_blank" rel="noopener">Open WhatsApp again</a><button class="btn btn-line" data-sent>I’ve sent it, empty my bag</button><button class="link" data-back>Back to my bag</button></div>`;
       return;
     }
     if (!bag.length) {
       body.innerHTML = `<div class="bag-msg"><img src="img/socks-rosy-s.webp" alt=""><h3>Your bag is empty</h3><p>Not sure where to start? Most new parents begin with a sleepsuit.</p><button class="btn" data-start>See the sleepsuit</button></div>`;
       return;
     }
-    const sub = bag.reduce((n, l) => n + l.qty * lineInfo(l).price, 0), left = FREE_DELIVERY - sub, ship = left > 0 ? DELIVERY : 0, wrap = gift.on ? GIFT_WRAP : 0;
+    const { sub, left, ship, wrap, total } = bagSums();
     const saving = bag.reduce((n, l) => n + lineInfo(l).saved, 0);
     const row = (l, i) => {
       const x = lineInfo(l);
@@ -535,7 +551,7 @@
       <div class="gift"><label class="check"><input type="checkbox" id="gift-on" ${gift.on ? "checked" : ""}><span>Gift wrap this order, ${money(GIFT_WRAP)}</span></label>
       ${gift.on ? `<label for="gift-note">Message for the card</label><textarea id="gift-note" rows="2" maxlength="200">${esc(gift.note)}</textarea>` : ""}</div></div>
       <div class="bag-foot"><div><span>Subtotal</span><span>${money(sub)}</span></div>${wrap ? `<div><span>Gift wrap</span><span>${money(wrap)}</span></div>` : ""}<div><span>Delivery</span><span>${ship ? money(ship) : "Free"}</span></div>
-      <div class="total"><span>Total</span><span>${money(sub + ship + wrap)}</span></div>${saving ? `<p class="saving">You’re saving ${money(saving)} with today’s offers</p>` : ""}<button class="btn" data-checkout>Check out</button></div>`;
+      <div class="total"><span>Total</span><span>${money(total)}</span></div>${saving ? `<p class="saving">You’re saving ${money(saving)} with today’s offers</p>` : ""}<a class="btn" data-checkout href="${esc(orderLink())}" target="_blank" rel="noopener">Check out on WhatsApp</a></div>`;
   }
   function openBag() { finished = false; renderBag(); bagEl.showModal(); }
   $("#open-bag").addEventListener("click", openBag);
@@ -550,8 +566,13 @@
       saveBag();
       ($(`#bag-body [data-i="${i}"][data-d="${d}"]`) || bagEl.querySelector("[data-close]")).focus();
     } else if (e.target.closest("[data-checkout]")) {
-      finished = true; bag = []; Object.assign(gift, { on: false, note: "" }); store("plumkin2-gift", gift); saveBag();
-      $("#bag-body button").focus();
+      e.target.closest("a").href = orderLink(); // includes a card message typed just now
+      setTimeout(() => { finished = true; renderBag(); $("#bag-body .btn").focus(); }); // once the link has opened
+    } else if (e.target.closest("[data-sent]")) {
+      finished = false; bag = []; Object.assign(gift, { on: false, note: "" }); store("plumkin2-gift", gift); saveBag();
+      $("#bag-body .btn").focus();
+    } else if (e.target.closest("[data-back]")) {
+      finished = false; renderBag(); $("#bag-body [data-checkout]").focus();
     } else if (e.target.closest("[data-start]")) {
       bagEl.close(); openProduct(byId("sleepsuit"));
     }
